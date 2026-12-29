@@ -48,4 +48,17 @@
 
 [정책금융 도메인과 실제 사고 출처](../backend/docs/policy-finance-domain.md)를 참고한다. 신한은행 대출정보 유출 보도와 금융보안원 증빙자료 유출 공지는 보호할 정보 유형의 참고다. 장애 우대자격은 한국주택금융공사 업무에서 참고한 로컬 설계이며 실제 유출 확인 항목으로 주장하지 않는다. 원본 사고의 공격 절차를 그대로 재현했다는 뜻이 아니다.
 
+### 공공기관 사고에서 가져온 검증 근거
+
+아래 날짜는 공개 자료 발표 기준이다. 두 시나리오의 검증 근거로만 사용한다. 기관의 실제 로그나 사고 재현 결과를 의미하지 않는다.
+
+| 기관 및 근거 | 조사에서 확인된 사실 | ZETTY에 적용할 검증 |
+|---|---|---|
+| [한국고용정보원·한국장학재단, 2024.01](https://pipc.go.kr/np/cop/bbs/selectBoardArticle.do?bbsId=BS074&mCode=C020010000&nttId=9874) | 크리덴셜 스터핑으로 워크넷 약 23만 6천 명, 장학재단 약 3만 2천 명의 개인정보 유출 | ① 이미 유효한 자격증명으로 로그인한 뒤의 행동만 평가한다. 과거 이력과 로그인 직후 구역 방문 순서를 비교한다. 로그인 대입은 재현하지 않는다. |
+| [전북대학교, 2025.06](https://pipc.go.kr/np/cop/bbs/selectBoardArticle.do?bbsId=BS074&mCode=&nttId=11273) | 학적정보 조회 등에서 약 90만 회의 파라미터 변조 및 무작위 대입이 있었고 비정상 트래픽 인지가 늦었다. | ② 알려진 합성 UUID로 권한 밖 접근을 확인한다. 모든 타인·미존재 요청의 보호 본문은 0건이어야 한다. 거부 후 목록 복귀와 반복 시도를 비교한다. SQL 주입은 범위 밖이다. |
+| [공무원연금공단, 2026.03](https://pipc.go.kr/np/cop/bbs/selectBoardArticle.do?bbsId=BS074&mCode=C020010000&nttId=11923) | 부실한 권한 신청 검증과 접속기록 점검 문제가 확인됐다. 외부인이 공무원 1,036명의 정보를 무단 열람했다. | ① 허용된 접근도 감사하고 느린 반복 조회를 이전 이력과 비교한다. 직원·권한 신청 모델은 도입하지 않는다. |
+| [영국 국세청 HMRC, 2025.06](https://committees.parliament.uk/committee/158/treasury-committee/news/207435/hmrc-warned-by-committee-for-handling-of-phishing-attack/) | 영국 의회는 약 10만 납세자에게 영향을 준 피싱 관련 사건과 보고 지연을 지적했다. | ① 로그인 성공 후의 행위를 평가하고 최초 관측부터 보고서 저장까지 지연을 측정한다. 피싱·환급 업무는 재현하지 않는다. |
+
+① [MITRE T1078](https://attack.mitre.org/techniques/T1078/)은 초기 권한 가정이며 [DET0413](https://attack.mitre.org/detectionstrategies/DET0413/)은 집중 접근 관측의 참고다. ② [OWASP API1:2023](https://api-security.owasp.org/editions/2023/en/0xa1-broken-object-level-authorization/)과 [A01:2025](https://top10.owasp.org/2025/A01_2025-Broken_Access_Control/)을 기준으로 소유권을 검사한다. 차단된 404는 정보 유출 건수에 포함하지 않는다.
+
 형제 레포가 없으면 설치된 [.agents/references/system-design.md](.agents/references/system-design.md)의 최소 기준과 위 공식 OWASP/MITRE 링크를 사용한다. 직원 업무·키 유출·미발급 JWT·학습 시나리오는 추가하지 않는다.
