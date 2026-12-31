@@ -1,64 +1,38 @@
-# ZETTY 정책금융 신청정보 접근 시나리오
+# ZETTY 정책금융 보안 관측 시나리오
 
-2026-11-29 설계 기준. 서버 세션 backend와 지속 실행하는 uba-analyzer에서 아래 **두 시나리오만** 검증한다. runner·데이터·실행 결과는 아직 없다. 합성 계정·정책 주택대출 신청서와 허가된 로컬 환경을 사용한다. 정상 대조군은 OWASP/MITRE가 제공한 공식 데이터셋이 아니라 우리 업무에 맞춘 설계다.
+정책 주택대출 신청정보 조회 환경에서 로그인 이상, 객체 인가, 특권 접근, 세션 주소 신호를 관측한다. 공개 사고 조사와 기술 보고서를 참고해 비교할 행동, 로그 필드, 정상 대조군을 설계했다. 평가에는 개발 로그의 집계와 합성 입력을 사용한다.
 
-## ① 유효 계정 악용 후 신청정보 수집 의심
+![ZETTY 시나리오 관측 흐름](docs/architecture/observation-flow.png)
 
-- 근거: [MITRE T1078 Valid Accounts](https://attack.mitre.org/techniques/T1078/). [T1213](https://attack.mitre.org/techniques/T1213/)와 [DET0413](https://attack.mitre.org/detectionstrategies/DET0413/)의 수집·집중 접근 관측은 API에 응용하는 보조 근거다. DB 직접 침입·자료 반출과 동일시하지 않는다.
-- 초기 권한/가정: 공격자가 합성 피해 계정의 유효 자격증명을 이미 확보했다. 자격증명 탈취 과정·인증 우회는 구현하지 않는다.
-- 공격 흐름: 로그인 → 본인 신청 목록 → 각 신청서의 기본·금융·우대자격 구역 연속 조회. 빠른 집중 조회와 간격을 늘린 변형을 둔다. 정상 인가 범위라 조회는 200일 수 있다.
-- 정상 대조군: 상담 전 본인 정보 집중 확인, 이전/현재 신청 비교, 로그인 후 탭 일괄 새로고침. 공격과 같은 구역·비슷한 조회 수·짧은 간격을 포함한다.
-- 관측: 검증된 가명 actor/감사 세션, 발생 시각, 대상 다양성, 조회 구역·순서·간격, 허용/거부, 반환 범주·건수·마스킹 상태, 판단 시점 이전 비교 이력.
-- 한계: 로그인 성공이나 민감 구역 방문만으로 탈취를 증명하지 않는다. 계정당 신청 건수가 적다면 대량 수집을 억지로 만들지 않고 구역/반복 흐름을 평가한다. 같은 관측의 정상/공격은 근거 부족이며 이력 부족은 정상 기본값이 아니다.
+## 네 가지 관측 시나리오
 
-## ② 타인 신청서 반복 접근 시도
+| 시나리오 | 관측하는 행동 | 비교할 정상 상황 |
+| --- | --- | --- |
+| [S1 · 로그인과 조회 집중](scenarios/s1/README.md) | 로그인 실패 문맥과 성공 세션에 이어지는 짧은 시간의 조회 집중 | 비밀번호 오입력 후 로그인, 본인 신청서 재확인 |
+| [S2 · 객체 인가와 반복 404](scenarios/s2/README.md) | 같은 세션의 반복 상세 404와 서로 다른 가명 대상 수 | 계정 전환 뒤 오래된 링크 또는 이전 탭 접근 |
+| [S3 · ADMIN 보호정보 조회 집중](scenarios/s3/README.md) | 인가된 ADMIN의 보호정보 조회 횟수와 대상 다양성 | 단건 검토, 합성 신청서의 정상적인 연속 심사 |
+| [S4 · 동일 세션의 주소 주장값 변화](scenarios/s4/README.md) | 세션 안의 관측 상대 주소와 클라이언트 주장값 종류 수 | 주소가 일정한 이용이나 정상적인 네트워크 전환 가능성 |
 
-- 근거: [OWASP API1:2023 BOLA](https://api-security.owasp.org/editions/2023/en/0xa1-broken-object-level-authorization/), [A01:2025](https://top10.owasp.org/2025/A01_2025-Broken_Access_Control/), [WSTG-ATHZ-04 v4.2](https://github.com/OWASP/wstg/blob/v4.2/document/4-Web_Application_Security_Testing/05-Authorization_Testing/04-Testing_for_Insecure_Direct_Object_References.md).
-- 초기 권한/가정: 합성 사용자 A의 정상 세션과 다른 합성 사용자의 신청 UUID를 준비한다. ID 확보 경로는 실험 가정이며 UUID 무작위 추측 성공을 주장하지 않는다. 비밀번호 무차별 대입 기법으로 분류하지 않는다.
-- 공격 흐름: A 본인 신청 조회 200 → B 신청 ID 요청 거부 → 다른 신청 ID로 반복 요청. 객체 인가를 계속 활성화하고 빠른/느린 변형을 둔다. 타인/미존재는 동일 404, 보호 본문 없음이 기대 결과다.
-- 정상 대조군: 계정 전환 후 이전 신청서 탭 재접근 → 현재 계정 목록 복귀, 이전 탭 여러 개 복원, 오래된 동일 링크 재시도. 정상 의도라도 권한 밖 요청은 거부한다. 거부 횟수·고유 대상 수가 비슷한 사례도 비교한다.
-- 관측: 가명 대상별 고유 수, 같은 대상 재시도, 첫 거부 이후 지속성·간격, 본인 목록/신청 조회 전후 흐름, 실제 허용/거부·반환 범위.
-- 한계: OBJECT_NOT_FOUND_OR_NOT_OWNED는 미존재와 타인 소유를 구분하지 않는다. 실제 소유자는 평가 정답에만 둔다. 가명 대상 키로 원래 번호의 증가/연속성을 추정하지 않는다. 차단된 시도는 BOLA 취약점 악용 성공이나 유출이 아니다.
+[공개 사고와 관측 설계의 연결](docs/incident-references.md)에 각 사례에서 확인된 사실과 ZETTY에서 검증할 수 있는 범위를 정리했다. [PlantUML 목차](docs/architecture/README.md)에서 개별 시나리오의 판정 흐름을 볼 수 있다.
 
-## 평가 구성
+## 로그가 연결되는 방식
 
-각 시나리오에 공격·정상 변형을 두되 세 번째 공격 시나리오로 확장하지 않는다. 동일 경로·요청량·거부 횟수의 어려운 대조군과 빠른 정상/느린 공격을 포함한다. 수치 임계값은 임의의 실무 기준으로 고정하지 않고 합성 업무 이력과 평가 표본을 명시한다. 계정/세션·겹치는 시간 창의 평가 누수를 막고 입력·판정 기준 고정 후 별도 사례에서 평가한다.
+Nginx 접근 로그와 Spring 보안 로그는 Backend가 응답에 발급한 `request_id`로 대조한다. 하나의 요청에서 `HTTP_ACCESS`와 `LOGIN` 또는 `ACCESS_DENIED`가 모두 기록될 수 있다. 요청 횟수는 `HTTP_ACCESS`만 센다.
 
-인가 검증(본인만 허용, 타인 본문 미반환)과 AI 평가(오탐·미탐·근거 부족·미평가·지연)를 별도로 보고한다. 관측 동일 쌍은 구별 불가능한 사례로 공개한다. 미래 정답·공격 역할·계정 이름·시나리오 ID·기법 라벨을 모델 입력으로 흘려 정답을 알려주지 않는다. 구현/실행 시에는 local allowlist, 합성 계정, 요청량·기간·timeout·중단·정리를 별도 확정한다.
+| 필드 | 의미 |
+| --- | --- |
+| `request_id`, `edge_request_id` | Backend 요청 ID와 Nginx 자체 요청 ID. Backend 응답 ID가 없는 접근에서는 Nginx ID로 추적한다. |
+| `eventId`, `auditSessionKey` | 개별 보안 이벤트 ID와 로그인마다 생성한 분석용 세션 키. 분석 단위는 인증 쿠키와 분리한다. |
+| `loginKey`, `actorRole` | 시도한 이메일의 가명 키와 인증 주체의 역할. 가명 키가 일치해도 동일한 사람이 행동했다는 사실까지 확인할 수는 없다. |
+| `resourceKey`, `uriPattern`, `status` | 가명 대상, 경로 템플릿, 서버 응답. 경로 템플릿은 대상 UUID가 바뀌어도 같을 수 있다. |
+| `peer_ip`, `forwarded_claim` | Nginx가 본 직접 연결 상대와 클라이언트의 주소 주장값. Docker 경유 주소는 원래 브라우저 주소와 다를 수 있다. |
 
-## 공통 처리와 인수 기준
+Alloy가 보안 로그를 Loki에 적재하면 UBA는 Backend `security` 스트림을 WebSocket으로 구독한다. 주소 관련 값은 Backend가 남긴 `observedPeerIp`와 `forwardedClaim`의 가명 키에서 종류 수를 계산한다. Nginx의 별도 접근 스트림을 UBA가 직접 조인하는 기능은 현재 경로에 포함되지 않는다.
 
-```text
-시나리오 요청 → backend 인증·인가 → PostgreSQL 감사 기록
-              → HTTP 전송 → UBA 저장·집계 → Jev 판정 → 보고서
-```
+## 평가 결과의 범위
 
-1. 애플리케이션이 계속 실행되는 동안 이벤트를 전달하고 분석한다. 실험 종료 후 분석 시작 방식으로 만들지 않는다.
-2. 원본 이벤트와 UBA 수신 기록을 event_id로 대조한다. 중복 전송은 조회 횟수나 분석 작업을 늘리지 않아야 한다.
-3. Jev에는 판단 시점 이전의 관측·비교 이력·증거 참조만 보낸다. 쿠키·비밀번호·원문 개인정보·시나리오 ID·사후 정답을 제외한다.
-4. 결과는 검토 필요 / 정상 흐름과 일치 / 근거 부족으로 구분한다. 호출 실패·필수 이벤트 누락은 별도 미평가다.
-5. 질문·입력 형식·판정 기준을 고정한 뒤 독립 사례에서 오탐·미탐·미평가율·최초 보고까지의 지연을 확인한다. 단순 규칙과 비교하는 실험을 필수 범위로 두지 않는다.
-6. 보고서의 모든 근거 ID가 저장된 관측을 가리켜야 한다. 조회 거부를 실제 유출로 표현하지 않는다.
-7. 동일 요청의 파일 로그·감사 기록은 request_id로, 전송 재시도와 수신은 event_id로 연결한다. 발생·저장·수신 시각을 분리하고 지연 이벤트의 최초 보고 지연을 숨기지 않는다.
-8. UBA/Jev 중단·worker 재시작·ACK 유실은 전달/증거 품질 검증 조건이다. 공격 시나리오 수를 늘리거나 운영 실패를 공격 판정·정상 판정으로 환산하지 않는다. Health UP과 실제 보고서 저장 성공을 별도로 확인한다.
+프롬프트 비교에서는 개발 로그를 재집계한 **7개 입력**과 **S4 합성 집계 1개**를 네 가지 프롬프트에 적용해 Jev 응답 32건을 기록했다. S1은 선행 로그인 실패 전체가 아닌 집중 조회 신호만 평가했다. S4 결과는 합성 주장값에 대한 판정이며, 실제 세션 재사용이나 출발지 변경의 탐지 성능은 별도로 검증해야 한다.
 
-워크스페이스의 `backend/docs/audit-event-design.md`(감사 계약)와 `backend/docs/monitoring-design.md`(모니터링 인수 기준)를 함께 적용한다. 단독 clone에서는 설치된 [구조·최소 계약](.agents/references/system-design.md)을 사용하고 형제 레포가 필요한 검증만 미실행으로 남긴다. 문서 보완은 runner 실행 승인이 아니다.
+인가 검증, 로그 수집 확인, 모델 판정 정확도는 각각 다른 증거를 필요로 한다. 조회 404는 잘못된 링크에서도 발생할 수 있고, HTTP 200은 서버가 성공 응답을 보냈다는 관측값이다. 모델에는 가명 대상의 개수, 역할, 요청 횟수 등 필요한 집계만 전달하고 정답 라벨과 사용자 식별값은 평가 쪽에 보관한다.
 
-## 업무·사고 근거
-
-[정책금융 도메인과 실제 사고 출처](../backend/docs/policy-finance-domain.md)를 참고한다. 신한은행 대출정보 유출 보도와 금융보안원 증빙자료 유출 공지는 보호할 정보 유형의 참고다. 장애 우대자격은 한국주택금융공사 업무에서 참고한 로컬 설계이며 실제 유출 확인 항목으로 주장하지 않는다. 원본 사고의 공격 절차를 그대로 재현했다는 뜻이 아니다.
-
-### 공공기관 사고에서 가져온 검증 근거
-
-아래 날짜는 공개 자료 발표 기준이다. 두 시나리오의 검증 근거로만 사용한다. 기관의 실제 로그나 사고 재현 결과를 의미하지 않는다.
-
-| 기관 및 근거 | 조사에서 확인된 사실 | ZETTY에 적용할 검증 |
-|---|---|---|
-| [한국고용정보원·한국장학재단, 2024.01](https://pipc.go.kr/np/cop/bbs/selectBoardArticle.do?bbsId=BS074&mCode=C020010000&nttId=9874) | 크리덴셜 스터핑으로 워크넷 약 23만 6천 명, 장학재단 약 3만 2천 명의 개인정보 유출 | ① 이미 유효한 자격증명으로 로그인한 뒤의 행동만 평가한다. 과거 이력과 로그인 직후 구역 방문 순서를 비교한다. 로그인 대입은 재현하지 않는다. |
-| [전북대학교, 2025.06](https://pipc.go.kr/np/cop/bbs/selectBoardArticle.do?bbsId=BS074&mCode=&nttId=11273) | 학적정보 조회 등에서 약 90만 회의 파라미터 변조 및 무작위 대입이 있었고 비정상 트래픽 인지가 늦었다. | ② 알려진 합성 UUID로 권한 밖 접근을 확인한다. 모든 타인·미존재 요청의 보호 본문은 0건이어야 한다. 거부 후 목록 복귀와 반복 시도를 비교한다. SQL 주입은 범위 밖이다. |
-| [공무원연금공단, 2026.03](https://pipc.go.kr/np/cop/bbs/selectBoardArticle.do?bbsId=BS074&mCode=C020010000&nttId=11923) | 부실한 권한 신청 검증과 접속기록 점검 문제가 확인됐다. 외부인이 공무원 1,036명의 정보를 무단 열람했다. | ① 허용된 접근도 감사하고 느린 반복 조회를 이전 이력과 비교한다. 직원·권한 신청 모델은 도입하지 않는다. |
-| [영국 국세청 HMRC, 2025.06](https://committees.parliament.uk/committee/158/treasury-committee/news/207435/hmrc-warned-by-committee-for-handling-of-phishing-attack/) | 영국 의회는 약 10만 납세자에게 영향을 준 피싱 관련 사건과 보고 지연을 지적했다. | ① 로그인 성공 후의 행위를 평가하고 최초 관측부터 보고서 저장까지 지연을 측정한다. 피싱·환급 업무는 재현하지 않는다. |
-
-① [MITRE T1078](https://attack.mitre.org/techniques/T1078/)은 초기 권한 가정이며 [DET0413](https://attack.mitre.org/detectionstrategies/DET0413/)은 집중 접근 관측의 참고다. ② [OWASP API1:2023](https://api-security.owasp.org/editions/2023/en/0xa1-broken-object-level-authorization/)과 [A01:2025](https://top10.owasp.org/2025/A01_2025-Broken_Access_Control/)을 기준으로 소유권을 검사한다. 차단된 404는 정보 유출 건수에 포함하지 않는다.
-
-형제 레포가 없으면 설치된 [.agents/references/system-design.md](.agents/references/system-design.md)의 최소 기준과 위 공식 OWASP/MITRE 링크를 사용한다. 직원 업무·키 유출·미발급 JWT·학습 시나리오는 추가하지 않는다.
+[Backend 로그 규격](https://github.com/ZETTY-ZEROTRUST/backend/blob/develop/docs/audit-event-design.md) · [인프라 로그 수집](https://github.com/ZETTY-ZEROTRUST/zero-trust-architecture/blob/develop/docs/local-runtime-design.md) · [UBA 프롬프트 평가](https://github.com/ZETTY-ZEROTRUST/uba-analyzer/blob/develop/docs/prompt-sensitivity-evaluation.md)

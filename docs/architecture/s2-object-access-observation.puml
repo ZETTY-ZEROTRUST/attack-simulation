@@ -1,0 +1,23 @@
+@startuml
+skinparam defaultFontName Malgun Gothic
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam activityBackgroundColor #E1EEFF
+skinparam activityBorderColor #4995FF
+title S2 · 객체 인가와 반복 상세 404
+start
+:합성 상세 조회의 소유권 검사 결과를 관측한다;
+if (인증 주체의 소유 범위인가?) then (예)
+  :정상 상세 응답을 비교군으로 기록한다;
+else (범위 밖 또는 없음)
+  :상세 404 응답을 기록한다;
+endif
+:같은 auditSessionKey의 상세 404 수와\nresourceKey의 종류 수를 집계한다;
+:단발성 오래된 링크 접근과 반복 신호를 비교한다;
+note right
+  사례 근거: 개인정보보호위원회
+  전북대·이화여대 조사 중 객체 인가 문제
+  로그의 404만으로 소유권이나 대상 존재를 판정하지 않는다.
+end note
+stop
+@enduml

@@ -1,4 +1,4 @@
 interface:
   display_name: "ZETTY Jev 평가"
-  short_description: "두 시나리오의 Jev 평가와 근거 기반 보고서 계약을 설계합니다."
-  default_prompt: "$zetty-ai-evaluation 스킬로 두 시나리오의 Jev 입력·판정·보고서와 실패 처리를 설계해줘."
+  short_description: "네 시나리오의 고정 로그 집계와 프롬프트 판정 기준을 비교합니다."
+  default_prompt: "$zetty-ai-evaluation 스킬로 고정 집계의 오탐·미탐·보류를 구분해 평가해줘."

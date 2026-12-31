@@ -1,0 +1,23 @@
+@startuml
+skinparam defaultFontName Malgun Gothic
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam activityBackgroundColor #E1EEFF
+skinparam activityBorderColor #4995FF
+title S4 · 한 분석 세션에서 주소 주장값이 달라진 관측
+start
+:세션에 연결된 주소 다양성의 합성 집계 입력을 사용한다;
+fork
+  :peer_ip는 Nginx가 본 직접 연결 상대 주소로 해석한다;
+fork again
+  :forwarded_claim은 클라이언트가 제공한 주소 주장으로 해석한다;
+end fork
+:UBA 모델에는 주소의 종류 수만 전달한다;
+:주소 주장값이 달라진 세션을 검토 대상으로 분류한다;
+note right
+  위험 배경: Microsoft의 세션 재사용 사고 보고
+  합성 입력으로 판정 기준을 확인했다.
+  실제 출발지 변경 및 세션 재사용은 별도 검증 대상이다.
+end note
+stop
+@enduml

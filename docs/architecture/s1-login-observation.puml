@@ -1,0 +1,24 @@
+@startuml
+skinparam defaultFontName Malgun Gothic
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam activityBackgroundColor #E1EEFF
+skinparam activityBorderColor #4995FF
+title S1 · 로그인 이상 신호와 성공 후 집중 조회
+start
+:관측된 로그인 실패 증가 및 성공 사건을 확인한다;
+:loginKey로 최근 실패 문맥을 대조한다;
+:성공 사건의 auditSessionKey로\n이후 신청서 조회를 묶는다;
+:HTTP_ACCESS의 요청량과 응답 상태를 집계한다;
+if (정상 대조보다 조회가 집중되는가?) then (예)
+  :계정 사용 이상 여부를 관제에서 검토한다;
+else (아니오 / 근거 부족)
+  :비밀번호 오입력과 정상 재조회 가능성을 기록한다;
+endif
+note right
+  사례 근거: 개인정보보호위원회
+  한국고용정보원·한국장학재단 조사
+  ZETTY 평가 S1은 집중 조회 신호만 사용했다.
+end note
+stop
+@enduml
