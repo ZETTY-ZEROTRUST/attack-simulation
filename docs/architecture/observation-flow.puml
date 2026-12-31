@@ -1,0 +1,25 @@
+@startuml
+!pragma layout smetana
+!include <C4/C4_Container>
+skinparam defaultFontName Malgun Gothic
+skinparam backgroundColor white
+skinparam shadowing false
+title ZETTY · 네 가지 접근 시나리오의 관측 흐름
+LAYOUT_TOP_DOWN()
+UpdateElementStyle("external_system", $bgColor="#576574", $fontColor="#FFFFFF")
+
+Person(analyst, "관제 담당자", "정상 대조와 의심 행동의 관측 근거를 비교")
+System_Ext(cases, "공개 사고 조사", "로그인 · 객체 인가 · 특권 접근 · 세션 위험에 대한 참고 근거")
+System_Ext(fixtures, "개발 로그와 합성 평가 입력", "S1 집중 조회 · S2 상세 404 · S3 보호정보 반복 조회 · S4 주소 주장값 변화")
+Container(backend, "Nginx · Backend", "접근 로그 · 보안 로그", "request_id로 요청을 대조하고 HTTP_ACCESS를 기준으로 센다")
+Container(loki, "Alloy · Loki", "파일 수집 · 스트림 저장", "접근 로그와 Backend security 스트림을 구분한다")
+Container(worker, "UBA Worker · 전용 DB", "세션별 5초 창", "역할 · 상태 · 횟수 · 서로 다른 값의 개수 집계")
+Container(grafana, "Grafana", "Explore · Alerting", "원문 로그를 조회하고 저장된 의심 판정의 WARN을 관찰")
+
+Rel_D(cases, fixtures, "관측 항목과 정상 대조 선정에 활용")
+Rel_D(backend, loki, "접근·보안 로그 적재")
+Rel_U(worker, loki, "보안 로그 구독, 탐지 WARN 수집", "WebSocket tail · Alloy")
+Rel_D(fixtures, analyst, "집계와 독립 정답 대조")
+Rel_D(analyst, grafana, "관측 결과 검토")
+Rel_D(grafana, loki, "로그 조회 및 경보 평가", "LogQL")
+@enduml

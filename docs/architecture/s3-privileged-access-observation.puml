@@ -1,0 +1,20 @@
+@startuml
+skinparam defaultFontName Malgun Gothic
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam activityBackgroundColor #E1EEFF
+skinparam activityBorderColor #4995FF
+title S3 · 권한 있는 ADMIN의 보호정보 접근 집중
+start
+:Spring이 평가용 ADMIN의 현재 권한과 계정 상태를 검사한다;
+:정상적으로 인가된 보호정보 응답은 마스킹한다;
+:ADMIN과 보호정보 경로의 HTTP_ACCESS를 관측한다;
+:auditSessionKey별 접근 횟수와\ndistinct resourceKey를 집계한다;
+:정상적인 단건·반복 심사와 비교해 검토 여부를 판단한다;
+note right
+  사례 근거: 개인정보보호위원회 공무원연금공단 조사
+  신한은행 공지는 개인·신용정보 보호의 업무 배경이다.
+  성공 응답 수를 실제 유출 건수로 환산하지 않는다.
+end note
+stop
+@enduml
